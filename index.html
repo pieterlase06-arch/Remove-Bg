@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hapus Background AI</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Imgly Background Removal Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/dist/browser/bundle.umd.min.js"></script>
+
+    <style>
+        /* Pola Papan Catur untuk Menunjukkan Transparansi */
+        .bg-checker {
+            background-color: #f0f0f0;
+            background-image: 
+                linear-gradient(45deg, #ccc 25%, transparent 25%), 
+                linear-gradient(-45deg, #ccc 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #ccc 75%), 
+                linear-gradient(-45deg, transparent 75%, #ccc 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+        
+        .dropzone-active {
+            border-color: #3b82f6 !important;
+            background-color: #eff6ff !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans text-gray-800 flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-sm py-4">
+        <div class="container mx-auto px-4 flex justify-between items-center max-w-5xl">
+            <div class="flex items-center gap-2 text-blue-600 font-bold text-2xl">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Hapus<span class="text-gray-800">BG</span></span>
+            </div>
+            <div class="text-sm text-gray-500 font-medium">100% Gratis & Privat</div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-10 max-w-4xl flex flex-col items-center">
+        
+        <div class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">Hapus Background Foto <br><span class="text-blue-600 text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">Dalam Hitungan Detik</span></h1>
+            <p class="text-lg text-gray-600">Gunakan kecerdasan buatan untuk menghapus latar belakang gambar. Proses dilakukan langsung di browser Anda, tanpa perlu mengunggah ke server!</p>
+        </div>
+
+        <!-- App Container -->
+        <div class="w-full bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
+            
+            <!-- 1. Upload Section -->
+            <div id="upload-section" class="p-8 md:p-12">
+                <div id="dropzone" class="border-4 border-dashed border-gray-300 rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-colors hover:border-blue-400 hover:bg-gray-50 min-h-[300px]">
+                    <input type="file" id="file-input" class="hidden" accept="image/png, image/jpeg, image/jpg, image/webp">
+                    
+                    <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-4xl mb-4 shadow-inner">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-700 mb-2">Pilih atau Tarik Gambar ke Sini</h3>
+                    <p class="text-gray-500 mb-6">Mendukung format JPG, PNG, dan WEBP</p>
+                    <button id="browse-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-full transition-all shadow-lg hover:shadow-blue-500/30">
+                        Pilih Gambar
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Loading Section -->
+            <div id="loading-section" class="hidden p-12 flex flex-col items-center justify-center min-h-[400px]">
+                <div class="relative w-24 h-24 mb-6">
+                    <div class="absolute inset-0 border-4 border-gray-100 rounded-full"></div>
+                    <div class="absolute inset-0 border-4 border-blue-600 rounded-full border-t-transparent animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center text-blue-600 text-xl">
+                        <i class="fa-solid fa-microchip"></i>
+                    </div>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">Memproses Gambar...</h3>
+                <p id="loading-text" class="text-gray-500 mb-4 text-center">Menyiapkan model AI (Ini mungkin memakan waktu beberapa detik pada percobaan pertama)...</p>
+                
+                <!-- Progress Bar -->
+                <div class="w-full max-w-md bg-gray-200 rounded-full h-2.5 mb-2 overflow-hidden hidden" id="progress-container">
+                    <div id="progress-bar" class="bg-gradient-to-r from-blue-500 to-purple-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="progress-text" class="text-sm font-medium text-blue-600 hidden">0%</p>
+            </div>
+
+            <!-- 3. Result Section -->
+            <div id="result-section" class="hidden">
+                <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                    <h3 class="text-lg font-bold text-gray-800">Hasil Pemrosesan</h3>
+                    <button id="reset-btn" class="text-gray-500 hover:text-red-500 font-medium text-sm transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i> Mulai Ulang
+                    </button>
+                </div>
+                
+                <div class="flex flex-col md:flex-row p-6 gap-6">
+                    <!-- Original Image -->
+                    <div class="flex-1 flex flex-col">
+                        <span class="text-sm font-semibold text-gray-500 mb-2 uppercase tracking-wider">Gambar Asli</span>
+                        <div class="bg-gray-100 rounded-xl overflow-hidden border border-gray-200 flex-1 flex items-center justify-center relative min-h-[300px]">
+                            <img id="original-image" src="" alt="Asli" class="max-w-full max-h-[400px] object-contain">
+                        </div>
+                    </div>
+                    
+                    <!-- Arrow -->
+                    <div class="hidden md:flex items-center justify-center text-gray-300">
+                        <i class="fa-solid fa-arrow-right text-2xl"></i>
+                    </div>
+                    
+                    <!-- Result Image -->
+                    <div class="flex-1 flex flex-col">
+                        <span class="text-sm font-semibold text-gray-500 mb-2 uppercase tracking-wider">Tanpa Background</span>
+                        <div class="bg-checker rounded-xl overflow-hidden border border-gray-200 flex-1 flex items-center justify-center relative min-h-[300px]">
+                            <img id="result-image" src="" alt="Hasil" class="max-w-full max-h-[400px] object-contain">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 bg-gray-50 border-t border-gray-100 flex justify-center">
+                    <button id="download-btn" class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-4 px-10 rounded-full transition-all shadow-lg hover:shadow-blue-500/40 flex items-center gap-3 text-lg">
+                        <i class="fa-solid fa-download"></i>
+                        Unduh Gambar (HD)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white py-8 border-t border-gray-200 mt-10">
+        <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+            <p>&copy; 2026 HapusBG. Dibuat dengan <i class="fa-solid fa-heart text-red-500"></i> menggunakan Imgly.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <div class="bg-gray-800 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3">
+            <i id="toast-icon" class="fa-solid fa-circle-exclamation text-yellow-400 text-xl"></i>
+            <div>
+                <h4 id="toast-title" class="font-bold text-sm">Pemberitahuan</h4>
+                <p id="toast-message" class="text-sm text-gray-300">Pesan di sini</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Script -->
+    <script>
+        // DOM Elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('file-input');
+        const browseBtn = document.getElementById('browse-btn');
+        
+        const uploadSection = document.getElementById('upload-section');
+        const loadingSection = document.getElementById('loading-section');
+        const resultSection = document.getElementById('result-section');
+        
+        const originalImage = document.getElementById('original-image');
+        const resultImage = document.getElementById('result-image');
+        const downloadBtn = document.getElementById('download-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        const loadingText = document.getElementById('loading-text');
+        const progressContainer = document.getElementById('progress-container');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progress-text');
+
+        let currentResultBlob = null;
+        let originalObjectURL = null;
+        let resultObjectURL = null;
+
+        // Custom Toast Function instead of alert()
+        function showToast(title, message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastTitle = document.getElementById('toast-title');
+            const toastMessage = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastTitle.textContent = title;
+            toastMessage.textContent = message;
+
+            if (isError) {
+                toastIcon.className = "fa-solid fa-circle-xmark text-red-400 text-xl";
+            } else {
+                toastIcon.className = "fa-solid fa-circle-check text-green-400 text-xl";
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 5000);
+        }
+
+        // Setup Event Listeners
+        browseBtn.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('click', (e) => {
+            if(e.target !== browseBtn) fileInput.click();
+        });
+
+        // Drag and Drop Events
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, () => {
+                dropzone.classList.add('dropzone-active');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, () => {
+                dropzone.classList.remove('dropzone-active');
+            }, false);
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            handleFiles(files);
+        });
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        resetBtn.addEventListener('click', resetApp);
+
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            
+            // Validate File Type
+            if (!file.type.match('image.*')) {
+                showToast("Format Tidak Didukung", "Silakan unggah file gambar (JPG, PNG).", true);
+                return;
+            }
+
+            // Cleanup previous URLs to prevent memory leaks
+            if(originalObjectURL) URL.revokeObjectURL(originalObjectURL);
+            if(resultObjectURL) URL.revokeObjectURL(resultObjectURL);
+
+            originalObjectURL = URL.createObjectURL(file);
+            originalImage.src = originalObjectURL;
+
+            processImage(file);
+        }
+
+        async function processImage(file) {
+            // Show Loading
+            uploadSection.classList.add('hidden');
+            resultSection.classList.add('hidden');
+            loadingSection.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+            progressText.classList.remove('hidden');
+            
+            // Konfigurasi Imgly
+            const config = {
+                publicPath: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/dist/",
+                progress: (key, current, total) => {
+                    // Update progress UI
+                    const percent = Math.round((current / total) * 100);
+                    const progressBar = document.getElementById('progress-bar');
+                    
+                    if(key.includes("fetch")) {
+                        loadingText.textContent = "Mengunduh model AI...";
+                        progressBar.style.width = `${percent}%`;
+                        progressText.textContent = `${percent}%`;
+                    } else if (key.includes("compute")) {
+                        loadingText.textContent = "Menghapus background...";
+                        progressBar.style.width = "100%";
+                        progressText.textContent = "Memproses AI...";
+                    }
+                }
+            };
+
+            try {
+                // Proses gambar menggunakan library imgly
+                // Kita gunakan imglyRemoveBackground yang tersedia secara global melalui CDN
+                const imageBlob = await imglyRemoveBackground(file, config);
+                
+                currentResultBlob = imageBlob;
+                resultObjectURL = URL.createObjectURL(imageBlob);
+                resultImage.src = resultObjectURL;
+
+                // Show Result
+                loadingSection.classList.add('hidden');
+                resultSection.classList.remove('hidden');
+
+                // Konfigurasi tombol download
+                downloadBtn.onclick = () => {
+                    const a = document.createElement('createElement');
+                    const link = document.createElement('a');
+                    link.href = resultObjectURL;
+                    // Format nama file baru
+                    const originalName = file.name.split('.')[0];
+                    link.download = `${originalName}-tanpa-bg.png`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                };
+
+                showToast("Berhasil", "Latar belakang berhasil dihapus!");
+
+            } catch (error) {
+                console.error("Error processing image:", error);
+                showToast("Terjadi Kesalahan", "Gagal memproses gambar. Pastikan koneksi internet stabil.", true);
+                resetApp();
+            }
+        }
+
+        function resetApp() {
+            uploadSection.classList.remove('hidden');
+            loadingSection.classList.add('hidden');
+            resultSection.classList.add('hidden');
+            fileInput.value = ''; // Clear file input
+        }
+    </script>
+</body>
+</html>
